@@ -1,0 +1,1562 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Who Wants to Be a Millionaire?</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #000;
+    font-family: 'Rajdhani', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    overflow-x: hidden;
+    position: relative;
+  }
+
+  /* Starfield background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse at 20% 50%, rgba(0,60,120,0.35) 0%, transparent 60%),
+      radial-gradient(ellipse at 80% 50%, rgba(0,60,120,0.35) 0%, transparent 60%),
+      radial-gradient(ellipse at 50% 0%, rgba(20,80,160,0.2) 0%, transparent 50%),
+      #000510;
+    z-index: 0;
+  }
+
+  .stars {
+    position: fixed;
+    inset: 0;
+    background-image:
+      radial-gradient(1px 1px at 10% 20%, rgba(255,255,255,0.6) 0%, transparent 100%),
+      radial-gradient(1px 1px at 30% 60%, rgba(255,255,255,0.4) 0%, transparent 100%),
+      radial-gradient(1px 1px at 60% 10%, rgba(255,255,255,0.5) 0%, transparent 100%),
+      radial-gradient(1px 1px at 80% 40%, rgba(255,255,255,0.3) 0%, transparent 100%),
+      radial-gradient(1px 1px at 45% 80%, rgba(255,255,255,0.5) 0%, transparent 100%),
+      radial-gradient(1px 1px at 90% 70%, rgba(255,255,255,0.4) 0%, transparent 100%),
+      radial-gradient(1px 1px at 15% 90%, rgba(255,255,255,0.3) 0%, transparent 100%),
+      radial-gradient(1px 1px at 70% 30%, rgba(255,255,255,0.6) 0%, transparent 100%),
+      radial-gradient(1px 1px at 50% 50%, rgba(255,255,255,0.2) 0%, transparent 100%),
+      radial-gradient(2px 2px at 25% 35%, rgba(255,255,255,0.4) 0%, transparent 100%),
+      radial-gradient(1px 1px at 85% 15%, rgba(255,255,255,0.5) 0%, transparent 100%),
+      radial-gradient(1px 1px at 40% 70%, rgba(255,255,255,0.3) 0%, transparent 100%);
+    z-index: 0;
+  }
+
+  .game-wrapper {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 900px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+  }
+
+  /* Logo */
+  .logo {
+    text-align: center;
+    margin-bottom: 4px;
+  }
+  .logo-top {
+    font-family: 'Cinzel', serif;
+    font-size: 11px;
+    letter-spacing: 6px;
+    color: rgba(255,200,60,0.7);
+    text-transform: uppercase;
+  }
+  .logo-main {
+    font-family: 'Cinzel', serif;
+    font-size: clamp(18px, 3vw, 26px);
+    font-weight: 900;
+    background: linear-gradient(180deg, #fff8dc 0%, #ffd700 40%, #ff8c00 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    letter-spacing: 2px;
+    text-shadow: none;
+    line-height: 1.2;
+  }
+  .logo-sub {
+    font-family: 'Cinzel', serif;
+    font-size: 10px;
+    letter-spacing: 5px;
+    color: rgba(255,200,60,0.6);
+    margin-top: 2px;
+  }
+
+  /* Prize ladder on side */
+  .prize-ladder {
+    display: none;
+  }
+
+  /* Lifelines */
+  .lifelines {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+  }
+
+  .lifeline-btn {
+    background: radial-gradient(ellipse at center, #1a3a6a 0%, #0a1a3a 100%);
+    border: 2px solid #2a5fa0;
+    border-radius: 50%;
+    width: 56px;
+    height: 56px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.3s;
+    position: relative;
+    box-shadow: 0 0 12px rgba(60,120,255,0.3), inset 0 0 8px rgba(0,0,0,0.5);
+  }
+  .lifeline-btn:hover:not(.used) {
+    border-color: #ffd700;
+    box-shadow: 0 0 20px rgba(255,215,0,0.4), inset 0 0 8px rgba(0,0,0,0.5);
+    transform: scale(1.08);
+  }
+  .lifeline-btn.used {
+    opacity: 0.25;
+    cursor: not-allowed;
+    filter: grayscale(1);
+  }
+  .lifeline-icon {
+    font-size: 18px;
+    line-height: 1;
+  }
+  .lifeline-label {
+    font-size: 7px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    color: #7ab4ff;
+    text-transform: uppercase;
+    margin-top: 2px;
+  }
+
+  /* Question box */
+  .question-panel {
+    width: 100%;
+    background: radial-gradient(ellipse at center, #0d2550 0%, #060f25 70%, #030810 100%);
+    border: 2px solid #1e4a8a;
+    border-radius: 8px;
+    padding: 20px 28px;
+    text-align: center;
+    position: relative;
+    box-shadow: 0 0 30px rgba(30,74,138,0.4), inset 0 0 40px rgba(0,0,0,0.5);
+  }
+  .question-panel::before {
+    content: '';
+    position: absolute;
+    inset: 4px;
+    border: 1px solid rgba(100,160,255,0.15);
+    border-radius: 4px;
+    pointer-events: none;
+  }
+
+  .prize-display {
+    font-size: 13px;
+    font-weight: 700;
+    color: #ffd700;
+    letter-spacing: 3px;
+    margin-bottom: 8px;
+    text-shadow: 0 0 10px rgba(255,215,0,0.5);
+  }
+
+  .question-text {
+    font-size: clamp(15px, 4vw, 20px);
+    font-weight: 600;
+    color: #e8d88a;
+    line-height: 1.5;
+    margin-bottom: 16px;
+    font-family: 'Rajdhani', sans-serif;
+    letter-spacing: 0.3px;
+  }
+
+  /* Image question */
+  .question-image {
+    width: 100%;
+    max-width: 320px;
+    height: 200px;
+    object-fit: cover;
+    border-radius: 6px;
+    border: 2px solid #2a5fa0;
+    margin: 0 auto 16px;
+    display: block;
+    box-shadow: 0 0 20px rgba(60,120,255,0.3);
+  }
+
+  /* Answers grid */
+  .answers-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    width: 100%;
+  }
+
+  .answer-btn {
+    background: radial-gradient(ellipse at center, #1a3a6a 0%, #0a1a3a 100%);
+    border: 2px solid #2a5fa0;
+    border-radius: 6px;
+    padding: 12px 18px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    transition: all 0.25s;
+    text-align: left;
+    box-shadow: 0 0 8px rgba(30,74,138,0.3), inset 0 0 12px rgba(0,0,0,0.4);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .answer-btn::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(255,255,255,0.03) 0%, transparent 60%);
+    pointer-events: none;
+  }
+
+  .answer-btn:hover:not(.locked) {
+    border-color: #ffd700;
+    background: radial-gradient(ellipse at center, #2a4a8a 0%, #1a2a5a 100%);
+    box-shadow: 0 0 20px rgba(255,215,0,0.3), inset 0 0 12px rgba(0,0,0,0.4);
+    transform: scale(1.02);
+  }
+
+  .answer-btn.selected {
+    border-color: #ff8c00;
+    background: radial-gradient(ellipse at center, #3a2800 0%, #1a1400 100%);
+    box-shadow: 0 0 20px rgba(255,140,0,0.4);
+    animation: pulse-orange 0.6s ease;
+  }
+
+  .answer-btn.correct {
+    border-color: #00ff7f;
+    background: radial-gradient(ellipse at center, #003a1a 0%, #001a0a 100%);
+    box-shadow: 0 0 24px rgba(0,255,127,0.5);
+    animation: flash-correct 0.4s ease;
+  }
+
+  .answer-btn.wrong {
+    border-color: #ff2244;
+    background: radial-gradient(ellipse at center, #3a0010 0%, #1a0008 100%);
+    box-shadow: 0 0 24px rgba(255,34,68,0.5);
+  }
+
+  .answer-btn.hidden-lifeline {
+    opacity: 0.15;
+    pointer-events: none;
+  }
+
+  @keyframes pulse-orange {
+    0% { box-shadow: 0 0 20px rgba(255,140,0,0.4); }
+    50% { box-shadow: 0 0 40px rgba(255,140,0,0.8); }
+    100% { box-shadow: 0 0 20px rgba(255,140,0,0.4); }
+  }
+
+  @keyframes flash-correct {
+    0% { box-shadow: 0 0 10px rgba(0,255,127,0.2); }
+    50% { box-shadow: 0 0 60px rgba(0,255,127,0.9); }
+    100% { box-shadow: 0 0 24px rgba(0,255,127,0.5); }
+  }
+
+  .answer-letter {
+    font-size: 15px;
+    font-weight: 700;
+    color: #7ab4ff;
+    min-width: 20px;
+    font-family: 'Rajdhani', sans-serif;
+    letter-spacing: 1px;
+  }
+
+  .answer-text {
+    font-size: clamp(14px, 1.8vw, 16px);
+    font-weight: 600;
+    color: #e0d0a0;
+    font-family: 'Rajdhani', sans-serif;
+    letter-spacing: 0.2px;
+    line-height: 1.3;
+  }
+
+  /* Mini prize ladder below */
+  .prize-strip {
+    display: flex;
+    gap: 6px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .prize-chip {
+    background: rgba(10,20,50,0.8);
+    border: 1px solid #1a3a6a;
+    border-radius: 4px;
+    padding: 4px 10px;
+    font-size: 11px;
+    font-weight: 700;
+    color: #4a7aaa;
+    letter-spacing: 0.5px;
+    transition: all 0.3s;
+  }
+  .prize-chip.current {
+    border-color: #ffd700;
+    color: #ffd700;
+    background: rgba(40,30,0,0.8);
+    box-shadow: 0 0 8px rgba(255,215,0,0.3);
+  }
+  .prize-chip.won {
+    border-color: #00cc66;
+    color: #00cc66;
+    background: rgba(0,30,10,0.8);
+  }
+  .prize-chip.milestone {
+    border-color: #ff6a00;
+    color: #ff8c00;
+  }
+
+  /* Result screen */
+  .result-screen {
+    text-align: center;
+    padding: 40px 20px;
+  }
+  .result-icon { font-size: 64px; margin-bottom: 16px; }
+  .result-title {
+    font-family: 'Cinzel', serif;
+    font-size: clamp(22px, 4vw, 36px);
+    font-weight: 900;
+    background: linear-gradient(180deg, #fff8dc 0%, #ffd700 60%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 8px;
+  }
+  .result-prize {
+    font-size: clamp(20px, 3vw, 28px);
+    font-weight: 700;
+    color: #ffd700;
+    margin-bottom: 16px;
+    text-shadow: 0 0 20px rgba(255,215,0,0.5);
+  }
+  .result-message {
+    font-size: 16px;
+    color: #8ab4d4;
+    margin-bottom: 28px;
+    line-height: 1.6;
+  }
+  .play-again-btn {
+    background: linear-gradient(135deg, #1a4a8a 0%, #0a2a5a 100%);
+    border: 2px solid #ffd700;
+    border-radius: 6px;
+    padding: 14px 40px;
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 18px;
+    font-weight: 700;
+    color: #ffd700;
+    cursor: pointer;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    transition: all 0.3s;
+    box-shadow: 0 0 20px rgba(255,215,0,0.2);
+  }
+  .play-again-btn:hover {
+    background: linear-gradient(135deg, #2a5a9a 0%, #1a3a6a 100%);
+    box-shadow: 0 0 30px rgba(255,215,0,0.4);
+    transform: scale(1.05);
+  }
+
+  /* Walk away button */
+  .walk-away-btn {
+    background: transparent;
+    border: 1px solid rgba(255,100,100,0.3);
+    border-radius: 4px;
+    padding: 6px 18px;
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    color: rgba(255,120,120,0.6);
+    cursor: pointer;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    transition: all 0.3s;
+  }
+  .walk-away-btn:hover {
+    border-color: rgba(255,100,100,0.7);
+    color: rgba(255,150,150,0.9);
+    background: rgba(255,0,0,0.05);
+  }
+
+  .separator {
+    width: 80%;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, #1e4a8a 30%, #1e4a8a 70%, transparent);
+    margin: 2px 0;
+  }
+
+  .locked { pointer-events: none; }
+
+  /* Audience poll */
+  .audience-bars {
+    display: flex;
+    gap: 12px;
+    align-items: flex-end;
+    justify-content: center;
+    height: 80px;
+    margin-top: 8px;
+  }
+  .bar-wrap { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .bar-label { font-size: 12px; font-weight: 700; color: #7ab4ff; }
+  .bar-pct { font-size: 11px; color: #ffd700; }
+  .bar {
+    width: 36px;
+    background: linear-gradient(180deg, #4a9aff 0%, #1a5aaa 100%);
+    border-radius: 3px 3px 0 0;
+    transition: height 0.8s ease;
+    border: 1px solid #2a6acc;
+  }
+
+  .notification {
+    position: fixed;
+    top: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(10,20,50,0.95);
+    border: 1px solid #ffd700;
+    border-radius: 6px;
+    padding: 10px 24px;
+    font-size: 14px;
+    font-weight: 600;
+    color: #ffd700;
+    letter-spacing: 1px;
+    z-index: 100;
+    animation: fadeInOut 3s ease forwards;
+    text-align: center;
+    box-shadow: 0 0 20px rgba(255,215,0,0.3);
+  }
+  @keyframes fadeInOut {
+    0% { opacity: 0; transform: translateX(-50%) translateY(-10px); }
+    15% { opacity: 1; transform: translateX(-50%) translateY(0); }
+    75% { opacity: 1; }
+    100% { opacity: 0; }
+  }
+
+  @media (max-width: 600px) {
+    body { justify-content: flex-start; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+
+    .game-wrapper {
+      padding: 12px 10px 20px;
+      gap: 10px;
+      min-height: 100dvh;
+    }
+
+    .logo { margin-bottom: 0; }
+    .logo-top { font-size: 9px; letter-spacing: 3px; }
+    .logo-main { font-size: 20px; letter-spacing: 1px; }
+    .logo-sub { font-size: 9px; letter-spacing: 3px; }
+
+    .lifelines { gap: 16px; margin: 2px 0; }
+    .lifeline-btn { width: 52px; height: 52px; }
+    .lifeline-icon { font-size: 20px; }
+    .lifeline-label { font-size: 8px; }
+
+    .question-panel { padding: 14px 12px; border-radius: 10px; }
+    .prize-display { font-size: 11px; letter-spacing: 2px; margin-bottom: 6px; }
+
+    .question-image { max-width: 100%; height: 150px; }
+
+    .question-text { font-size: 16px; margin-bottom: 12px; }
+
+    .answers-grid { grid-template-columns: 1fr; gap: 8px; }
+    .answer-btn { padding: 13px 14px; border-radius: 8px; min-height: 52px; }
+    .answer-letter { font-size: 14px; min-width: 18px; }
+    .answer-text { font-size: 15px; }
+
+    .prize-strip { gap: 4px; }
+    .prize-chip { font-size: 10px; padding: 3px 7px; }
+
+    .walk-away-btn { font-size: 11px; padding: 8px 16px; }
+
+    .result-screen { padding: 24px 12px; }
+    .result-icon { font-size: 48px; margin-bottom: 10px; }
+    .result-title { font-size: 22px; }
+    .result-prize { font-size: 20px; }
+    .result-message { font-size: 14px; }
+    .play-again-btn { font-size: 15px; padding: 12px 30px; }
+
+    .audience-bars { height: 60px; gap: 8px; }
+    .bar { width: 28px; }
+    .bar-label { font-size: 11px; }
+    .bar-pct { font-size: 10px; }
+
+    .notification { font-size: 12px; padding: 8px 16px; width: 90%; text-align: center; }
+
+    #win-message p { font-size: 18px; padding: 0 24px; line-height: 1.8; }
+
+    #love-card {
+      top: 16%;
+      transform: translateX(-50%);
+      gap: 10px;
+      width: 90%;
+    }
+
+    #love-card img { width: 110px; height: 110px; }
+    #love-card .love-text { font-size: 15px; letter-spacing: 1px; }
+
+    .flowers { transform: scale(0.55) translateX(-10%); transform-origin: bottom center; }
+  }
+
+  /* ===== WIN SEQUENCE OVERLAY ===== */
+  #win-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    background: #000;
+  }
+
+  #win-overlay.active { display: block; }
+
+  /* Phase 1: black with message */
+  #win-message {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    transition: opacity 1.2s ease;
+  }
+  #win-message.show { opacity: 1; }
+  #win-message.hide { opacity: 0; }
+
+  #win-message p {
+    font-family: 'Cinzel', serif;
+    font-size: clamp(16px, 3vw, 28px);
+    color: #e8d88a;
+    text-align: center;
+    padding: 0 40px;
+    line-height: 1.7;
+    letter-spacing: 1px;
+    text-shadow: 0 0 30px rgba(255,215,0,0.3);
+  }
+
+  /* Phase 2: flower scene */
+  #flower-scene {
+    display: none;
+    position: absolute;
+    inset: 0;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+  }
+  #flower-scene.show { display: flex; }
+
+  /* Floating image + message above flowers */
+  #love-card {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -60%);
+    z-index: 200;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    animation: love-card-in 1.5s 1.5s ease backwards;
+  }
+
+  @keyframes love-card-in {
+    0% { opacity: 0; transform: translate(-50%, -70%); }
+    100% { opacity: 1; transform: translate(-50%, -60%); }
+  }
+
+  #love-card img {
+    width: clamp(120px, 22vw, 200px);
+    height: clamp(120px, 22vw, 200px);
+    object-fit: cover;
+    border-radius: 50%;
+    border: 3px solid rgba(167,255,238,0.6);
+    box-shadow: 0 0 30px rgba(107,240,255,0.4), 0 0 60px rgba(107,240,255,0.15);
+  }
+
+  #love-card .love-text {
+    font-family: 'Cinzel', serif;
+    font-size: clamp(14px, 2.5vw, 22px);
+    color: #a7ffee;
+    text-align: center;
+    letter-spacing: 2px;
+    text-shadow: 0 0 20px rgba(107,240,255,0.6), 0 0 40px rgba(107,240,255,0.3);
+    animation: pulse-love 3s ease-in-out infinite;
+  }
+
+  @keyframes pulse-love {
+    0%, 100% { text-shadow: 0 0 20px rgba(107,240,255,0.6), 0 0 40px rgba(107,240,255,0.3); }
+    50% { text-shadow: 0 0 30px rgba(167,255,238,0.9), 0 0 60px rgba(107,240,255,0.5); }
+  }
+
+  /* ===== FLOWER CSS (from provided code, compiled) ===== */
+  :root { --dark-color: #000; }
+
+  .night {
+    position: fixed;
+    left: 50%;
+    top: 0;
+    transform: translateX(-50%);
+    width: 100%;
+    height: 100%;
+    filter: blur(0.1vmin);
+    background-image:
+      radial-gradient(ellipse at top, transparent 0%, var(--dark-color)),
+      radial-gradient(ellipse at bottom, var(--dark-color), rgba(145,233,255,0.2)),
+      repeating-linear-gradient(220deg, rgb(0,0,0) 0px, rgb(0,0,0) 19px, transparent 19px, transparent 22px),
+      repeating-linear-gradient(189deg, rgb(0,0,0) 0px, rgb(0,0,0) 19px, transparent 19px, transparent 22px),
+      repeating-linear-gradient(148deg, rgb(0,0,0) 0px, rgb(0,0,0) 19px, transparent 19px, transparent 22px),
+      linear-gradient(90deg, rgb(0,255,250), rgb(240,240,240));
+  }
+
+  .flowers {
+    position: relative;
+    transform: scale(0.9);
+  }
+
+  .flower {
+    position: absolute;
+    bottom: 10vmin;
+    transform-origin: bottom center;
+    z-index: 10;
+    --fl-speed: 0.8s;
+  }
+
+  .flower--1 { animation: moving-flower-1 4s linear infinite; }
+  .flower--1 .flower__line { height: 70vmin; animation-delay: 0.3s; }
+  .flower--1 .flower__line__leaf--1 { animation: blooming-leaf-right var(--fl-speed) 1.6s backwards; }
+  .flower--1 .flower__line__leaf--2 { animation: blooming-leaf-right var(--fl-speed) 1.4s backwards; }
+  .flower--1 .flower__line__leaf--3 { animation: blooming-leaf-left var(--fl-speed) 1.2s backwards; }
+  .flower--1 .flower__line__leaf--4 { animation: blooming-leaf-left var(--fl-speed) 1s backwards; }
+  .flower--1 .flower__line__leaf--5 { animation: blooming-leaf-right var(--fl-speed) 1.8s backwards; }
+  .flower--1 .flower__line__leaf--6 { animation: blooming-leaf-left var(--fl-speed) 2s backwards; }
+
+  .flower--2 { left: 50%; transform: rotate(20deg); animation: moving-flower-2 4s linear infinite; }
+  .flower--2 .flower__line { height: 60vmin; animation-delay: 0.6s; }
+  .flower--2 .flower__line__leaf--1 { animation: blooming-leaf-right var(--fl-speed) 1.9s backwards; }
+  .flower--2 .flower__line__leaf--2 { animation: blooming-leaf-right var(--fl-speed) 1.7s backwards; }
+  .flower--2 .flower__line__leaf--3 { animation: blooming-leaf-left var(--fl-speed) 1.5s backwards; }
+  .flower--2 .flower__line__leaf--4 { animation: blooming-leaf-left var(--fl-speed) 1.3s backwards; }
+
+  .flower--3 { left: 50%; transform: rotate(-15deg); animation: moving-flower-3 4s linear infinite; }
+  .flower--3 .flower__line { animation-delay: 0.9s; }
+  .flower--3 .flower__line__leaf--1 { animation: blooming-leaf-right var(--fl-speed) 2.5s backwards; }
+  .flower--3 .flower__line__leaf--2 { animation: blooming-leaf-right var(--fl-speed) 2.3s backwards; }
+  .flower--3 .flower__line__leaf--3 { animation: blooming-leaf-left var(--fl-speed) 2.1s backwards; }
+  .flower--3 .flower__line__leaf--4 { animation: blooming-leaf-left var(--fl-speed) 1.9s backwards; }
+
+  .flower__leafs { position: relative; animation: blooming-flower 2s backwards; }
+  .flower__leafs--1 { animation-delay: 1.1s; }
+  .flower__leafs--2 { animation-delay: 1.4s; }
+  .flower__leafs--3 { animation-delay: 1.7s; }
+  .flower__leafs::after {
+    content: "";
+    position: absolute;
+    left: 0; top: 0;
+    transform: translate(-50%, -100%);
+    width: 8vmin; height: 8vmin;
+    background-color: #6bf0ff;
+    filter: blur(10vmin);
+  }
+
+  .flower__leaf {
+    position: absolute;
+    bottom: 0; left: 50%;
+    width: 8vmin; height: 11vmin;
+    border-radius: 51% 49% 47% 53% / 44% 45% 55% 69%;
+    background-color: #a7ffee;
+    background-image: linear-gradient(to top, #54b8aa, #a7ffee);
+    transform-origin: bottom center;
+    opacity: 0.9;
+    box-shadow: inset 0 0 2vmin rgba(255,255,255,0.5);
+  }
+  .flower__leaf--1 { transform: translate(-10%, 1%) rotateY(40deg) rotateX(-50deg); }
+  .flower__leaf--2 { transform: translate(-50%, -4%) rotateX(40deg); }
+  .flower__leaf--3 { transform: translate(-90%, 0%) rotateY(45deg) rotateX(50deg); }
+  .flower__leaf--4 {
+    width: 8vmin; height: 8vmin;
+    transform-origin: bottom left;
+    border-radius: 4vmin 10vmin 4vmin 4vmin;
+    transform: translate(-0%, 18%) rotateX(70deg) rotate(-43deg);
+    background-image: linear-gradient(to top, #39c6d6, #a7ffee);
+    z-index: 1; opacity: 0.8;
+  }
+
+  .flower__white-circle {
+    position: absolute;
+    left: -3.5vmin; top: -3vmin;
+    width: 9vmin; height: 4vmin;
+    border-radius: 50%;
+    background-color: #fff;
+  }
+  .flower__white-circle::after {
+    content: "";
+    position: absolute;
+    left: 50%; top: 45%;
+    transform: translate(-50%, -50%);
+    width: 60%; height: 60%;
+    border-radius: inherit;
+    background-image: linear-gradient(90deg, rgb(255,235,18), rgb(255,206,0));
+  }
+
+  .flower__line {
+    height: 55vmin; width: 1.5vmin;
+    background-image: linear-gradient(to left, rgb(0,0,0,0.2), transparent, rgba(255,255,255,0.2)), linear-gradient(to top, transparent 10%, #14757a, #39c6d6);
+    box-shadow: inset 0 0 2px rgba(0,0,0,0.5);
+    animation: grow-flower-tree 4s backwards;
+  }
+
+  .flower__line__leaf {
+    --w: 7vmin;
+    --h: calc(var(--w) + 2vmin);
+    position: absolute;
+    top: 20%; left: 90%;
+    width: var(--w); height: var(--h);
+    border-top-right-radius: var(--h);
+    border-bottom-left-radius: var(--h);
+    background-image: linear-gradient(to top, rgba(20,117,122,0.4), #39c6d6);
+  }
+  .flower__line__leaf--1 { transform: rotate(70deg) rotateY(30deg); }
+  .flower__line__leaf--2 { top: 45%; transform: rotate(70deg) rotateY(30deg); }
+  .flower__line__leaf--3,
+  .flower__line__leaf--4,
+  .flower__line__leaf--6 {
+    border-top-right-radius: 0; border-bottom-left-radius: 0;
+    border-top-left-radius: var(--h); border-bottom-right-radius: var(--h);
+    left: -460%; top: 12%;
+    transform: rotate(-70deg) rotateY(30deg);
+  }
+  .flower__line__leaf--4 { top: 40%; }
+  .flower__line__leaf--5 { top: 0; transform-origin: left; transform: rotate(70deg) rotateY(30deg) scale(0.6); }
+  .flower__line__leaf--6 { top: -2%; left: -450%; transform-origin: right; transform: rotate(-70deg) rotateY(30deg) scale(0.6); }
+
+  .flower__light {
+    position: absolute;
+    bottom: 0vmin;
+    width: 1vmin; height: 1vmin;
+    background-color: rgb(255,251,0);
+    border-radius: 50%;
+    filter: blur(0.2vmin);
+    animation: light-ans 4s linear infinite backwards;
+  }
+  .flower__light:nth-child(odd) { background-color: #23f0ff; }
+  .flower__light--1 { left: -2vmin; animation-delay: 1s; }
+  .flower__light--2 { left: 3vmin; animation-delay: 0.5s; }
+  .flower__light--3 { left: -6vmin; animation-delay: 0.3s; }
+  .flower__light--4 { left: 6vmin; animation-delay: 0.9s; }
+  .flower__light--5 { left: -1vmin; animation-delay: 1.5s; }
+  .flower__light--6 { left: -4vmin; animation-delay: 3s; }
+  .flower__light--7 { left: 3vmin; animation-delay: 2s; }
+  .flower__light--8 { left: -6vmin; animation-delay: 3.5s; }
+
+  .flower__grass {
+    --c: #159faa;
+    --line-w: 1.5vmin;
+    position: absolute;
+    bottom: 12vmin; left: -7vmin;
+    display: flex; flex-direction: column; align-items: flex-end;
+    z-index: 20;
+    transform-origin: bottom center;
+    transform: rotate(-48deg) rotateY(40deg);
+  }
+  .flower__grass--1 { animation: moving-grass 2s linear infinite; }
+  .flower__grass--2 { left: 2vmin; bottom: 10vmin; transform: scale(0.5) rotate(75deg) rotateX(10deg) rotateY(-200deg); opacity: 0.8; z-index: 0; animation: moving-grass--2 1.5s linear infinite; }
+  .flower__grass--top { width: 7vmin; height: 10vmin; border-top-right-radius: 100%; border-right: var(--line-w) solid var(--c); transform-origin: bottom center; transform: rotate(-2deg); }
+  .flower__grass--bottom { margin-top: -2px; width: var(--line-w); height: 25vmin; background-image: linear-gradient(to top, transparent, var(--c)); }
+
+  .flower__grass__leaf {
+    --size: 10vmin;
+    position: absolute;
+    width: calc(var(--size) * 2.1); height: var(--size);
+    border-top-left-radius: var(--size); border-top-right-radius: var(--size);
+    background-image: linear-gradient(to top, transparent, transparent 30%, var(--c));
+    z-index: 100;
+  }
+  .flower__grass__leaf--1 { top: -6%; left: 30%; --size: 6vmin; transform: rotate(-20deg); animation: growing-grass-ans--1 2s 2.6s backwards; }
+  .flower__grass__leaf--2 { top: -5%; left: -110%; --size: 6vmin; transform: rotate(10deg); animation: growing-grass-ans--2 2s 2.4s linear backwards; }
+  .flower__grass__leaf--3 { top: 5%; left: 60%; --size: 8vmin; transform: rotate(-18deg) rotateX(-20deg); animation: growing-grass-ans--3 2s 2.2s linear backwards; }
+  .flower__grass__leaf--4 { top: 6%; left: -135%; --size: 8vmin; transform: rotate(2deg); animation: growing-grass-ans--4 2s 2s linear backwards; }
+  .flower__grass__leaf--5 { top: 20%; left: 60%; --size: 10vmin; transform: rotate(-24deg) rotateX(-20deg); animation: growing-grass-ans--5 2s 1.8s linear backwards; }
+  .flower__grass__leaf--6 { top: 22%; left: -180%; --size: 10vmin; transform: rotate(10deg); animation: growing-grass-ans--6 2s 1.6s linear backwards; }
+  .flower__grass__leaf--7 { top: 39%; left: 70%; --size: 10vmin; transform: rotate(-10deg); animation: growing-grass-ans--7 2s 1.4s linear backwards; }
+  .flower__grass__leaf--8 { top: 40%; left: -215%; --size: 11vmin; transform: rotate(10deg); animation: growing-grass-ans--8 2s 1.2s linear backwards; }
+
+  @keyframes growing-grass-ans--1 { 0% { transform-origin: bottom left; transform: rotate(-20deg) scale(0); } }
+  @keyframes growing-grass-ans--2 { 0% { transform-origin: bottom right; transform: rotate(10deg) scale(0); } }
+  @keyframes growing-grass-ans--3 { 0% { transform-origin: bottom left; transform: rotate(-18deg) rotateX(-20deg) scale(0); } }
+  @keyframes growing-grass-ans--4 { 0% { transform-origin: bottom right; transform: rotate(2deg) scale(0); } }
+  @keyframes growing-grass-ans--5 { 0% { transform-origin: bottom left; transform: rotate(-24deg) rotateX(-20deg) scale(0); } }
+  @keyframes growing-grass-ans--6 { 0% { transform-origin: bottom right; transform: rotate(10deg) scale(0); } }
+  @keyframes growing-grass-ans--7 { 0% { transform-origin: bottom left; transform: rotate(-10deg) scale(0); } }
+  @keyframes growing-grass-ans--8 { 0% { transform-origin: bottom right; transform: rotate(10deg) scale(0); } }
+
+  .flower__grass__overlay { position: absolute; top: -10%; right: 0%; width: 100%; height: 100%; background-color: rgba(0,0,0,0.6); filter: blur(1.5vmin); z-index: 100; }
+
+  .flower__g-long {
+    --w: 2vmin; --h: 6vmin; --c: #159faa;
+    position: absolute; bottom: 10vmin; left: -3vmin;
+    transform-origin: bottom center;
+    transform: rotate(-30deg) rotateY(-20deg);
+    display: flex; flex-direction: column; align-items: flex-end;
+    animation: flower-g-long-ans 3s linear infinite;
+  }
+  .flower__g-long__top { top: calc(var(--h) * -1); width: calc(var(--w) + 1vmin); height: var(--h); border-top-right-radius: 100%; border-right: 0.7vmin solid var(--c); transform: translate(-0.7vmin, 1vmin); }
+  .flower__g-long__bottom { width: var(--w); height: 50vmin; transform-origin: bottom center; background-image: linear-gradient(to top, transparent 30%, var(--c)); box-shadow: inset 0 0 2px rgba(0,0,0,0.5); clip-path: polygon(35% 0, 65% 1%, 100% 100%, 0% 100%); }
+
+  .flower__g-right { position: absolute; bottom: 6vmin; left: -2vmin; transform-origin: bottom left; transform: rotate(20deg); }
+  .flower__g-right .leaf { width: 30vmin; height: 50vmin; border-top-left-radius: 100%; border-left: 2vmin solid #079097; background-image: linear-gradient(to bottom, transparent, var(--dark-color) 60%); -webkit-mask-image: linear-gradient(to top, transparent 30%, #079097 60%); }
+  .flower__g-right--1 { animation: flower-g-right-ans 2.5s linear infinite; }
+  .flower__g-right--2 { left: 5vmin; transform: rotateY(-180deg); animation: flower-g-right-ans--2 3s linear infinite; }
+  .flower__g-right--2 .leaf { height: 75vmin; filter: blur(0.3vmin); opacity: 0.8; }
+
+  .flower__g-front {
+    position: absolute; bottom: 6vmin; left: 2.5vmin; z-index: 100;
+    transform-origin: bottom center;
+    transform: rotate(-28deg) rotateY(30deg) scale(1.04);
+    animation: flower__g-front-ans 2s linear infinite;
+  }
+  .flower__g-front__line { width: 0.3vmin; height: 20vmin; background-image: linear-gradient(to top, transparent, #079097, transparent 100%); position: relative; }
+  .flower__g-front__leaf-wrapper { position: absolute; top: 0; left: 0; transform-origin: bottom left; transform: rotate(10deg); }
+  .flower__g-front__leaf-wrapper:nth-child(even) { left: 0vmin; transform: rotateY(-180deg) rotate(5deg); animation: flower__g-front__leaf-left-ans 1s ease-in backwards; }
+  .flower__g-front__leaf-wrapper:nth-child(odd) { animation: flower__g-front__leaf-ans 1s ease-in backwards; }
+  .flower__g-front__leaf-wrapper--1 { top: -8vmin; transform: scale(0.7); animation: flower__g-front__leaf-ans 1s 5.5s ease-in backwards !important; }
+  .flower__g-front__leaf-wrapper--2 { top: -8vmin; transform: rotateY(-180deg) scale(0.7) !important; animation: flower__g-front__leaf-left-ans-2 1s 4.6s ease-in backwards !important; }
+  .flower__g-front__leaf-wrapper--3 { top: -3vmin; animation: flower__g-front__leaf-ans 1s 4.6s ease-in backwards; }
+  .flower__g-front__leaf-wrapper--4 { top: -3vmin; transform: rotateY(-180deg) scale(0.9) !important; animation: flower__g-front__leaf-left-ans-2 1s 4.6s ease-in backwards !important; }
+  .flower__g-front__leaf-wrapper--5, .flower__g-front__leaf-wrapper--6 { top: 2vmin; }
+  .flower__g-front__leaf-wrapper--7, .flower__g-front__leaf-wrapper--8 { top: 6.5vmin; }
+  .flower__g-front__leaf-wrapper--2 { animation-delay: 5.2s !important; }
+  .flower__g-front__leaf-wrapper--3 { animation-delay: 4.9s !important; }
+  .flower__g-front__leaf-wrapper--5 { animation-delay: 4.3s !important; }
+  .flower__g-front__leaf-wrapper--6 { animation-delay: 4.1s !important; }
+  .flower__g-front__leaf-wrapper--7 { animation-delay: 3.8s !important; }
+  .flower__g-front__leaf-wrapper--8 { animation-delay: 3.5s !important; }
+  .flower__g-front__leaf { width: 10vmin; height: 10vmin; border-radius: 100% 0% 0% 100% / 100% 100% 0% 0%; box-shadow: inset 0 2px 1vmin hsla(184,97%,58%,0.2); background-image: linear-gradient(to bottom left, transparent, var(--dark-color)), linear-gradient(to bottom right, #159faa 50%, transparent 50%, transparent); -webkit-mask-image: linear-gradient(to bottom right, #159faa 50%, transparent 50%, transparent); mask-image: linear-gradient(to bottom right, #159faa 50%, transparent 50%, transparent); }
+
+  .flower__g-fr {
+    position: absolute; bottom: -4vmin; left: 0;
+    transform-origin: bottom left; z-index: 10;
+    animation: flower__g-fr-ans 2s linear infinite;
+  }
+  .flower__g-fr .leaf { width: 30vmin; height: 50vmin; border-top-left-radius: 100%; border-left: 2vmin solid #079097; -webkit-mask-image: linear-gradient(to top, transparent 25%, #079097 50%); position: relative; z-index: 1; }
+  .flower__g-fr__leaf { position: absolute; top: 0; left: 0; width: 10vmin; height: 10vmin; border-radius: 100% 0% 0% 100% / 100% 100% 0% 0%; box-shadow: inset 0 2px 1vmin hsla(184,97%,58%,0.2); background-image: linear-gradient(to bottom left, transparent, var(--dark-color) 98%), linear-gradient(to bottom right, #23f0ff 45%, transparent 50%, transparent); -webkit-mask-image: linear-gradient(135deg, #159faa 40%, transparent 50%, transparent); }
+  .flower__g-fr__leaf--1 { left: 20vmin; transform: rotate(45deg); animation: flower__g-fr-leaft-ans-1 0.5s 5.2s linear backwards; }
+  .flower__g-fr__leaf--2 { left: 12vmin; top: -7vmin; transform: rotate(25deg) rotateY(-180deg); animation: flower__g-fr-leaft-ans-6 0.5s 5s linear backwards; }
+  .flower__g-fr__leaf--3 { left: 15vmin; top: 6vmin; transform: rotate(55deg); animation: flower__g-fr-leaft-ans-5 0.5s 4.8s linear backwards; }
+  .flower__g-fr__leaf--4 { left: 6vmin; top: -2vmin; transform: rotate(25deg) rotateY(-180deg); animation: flower__g-fr-leaft-ans-6 0.5s 4.6s linear backwards; }
+  .flower__g-fr__leaf--5 { left: 10vmin; top: 14vmin; transform: rotate(55deg); animation: flower__g-fr-leaft-ans-5 0.5s 4.4s linear backwards; }
+  .flower__g-fr__leaf--6 { left: 0vmin; top: 6vmin; transform: rotate(25deg) rotateY(-180deg); animation: flower__g-fr-leaft-ans-6 0.5s 4.2s linear backwards; }
+  .flower__g-fr__leaf--7 { left: 5vmin; top: 22vmin; transform: rotate(45deg); animation: flower__g-fr-leaft-ans-7 0.5s 4s linear backwards; }
+  .flower__g-fr__leaf--8 { left: -4vmin; top: 15vmin; transform: rotate(15deg) rotateY(-180deg); animation: flower__g-fr-leaft-ans-8 0.5s 3.8s linear backwards; }
+
+  .long-g {
+    position: absolute; bottom: 25vmin; left: -42vmin;
+    transform-origin: bottom left;
+  }
+  .long-g--1 { bottom: 0vmin; transform: scale(0.8) rotate(-5deg); }
+  .long-g--1 .leaf { -webkit-mask-image: linear-gradient(to top, transparent 40%, #079097 80%) !important; }
+  .long-g--1 .leaf--1 { --w: 5vmin; --h: 60vmin; left: -2vmin; transform: rotate(3deg) rotateY(-180deg); }
+  .long-g--2, .long-g--3 { bottom: -3vmin; left: -35vmin; transform-origin: center; transform: scale(0.6) rotateX(60deg); }
+  .long-g--2 .leaf, .long-g--3 .leaf { -webkit-mask-image: linear-gradient(to top, transparent 50%, #079097 80%) !important; }
+  .long-g--2 .leaf--1 { left: -1vmin; transform: rotateY(-180deg); }
+  .long-g--3 { left: -17vmin; bottom: 0vmin; }
+  .long-g--3 .leaf { -webkit-mask-image: linear-gradient(to top, transparent 40%, #079097 80%) !important; }
+  .long-g--4 { left: 25vmin; bottom: -3vmin; transform-origin: center; transform: scale(0.6) rotateX(60deg); }
+  .long-g--4 .leaf { -webkit-mask-image: linear-gradient(to top, transparent 50%, #079097 80%) !important; }
+  .long-g--5 { left: 42vmin; bottom: 0vmin; transform: scale(0.8) rotate(2deg); }
+  .long-g--6 { left: 0vmin; bottom: -20vmin; z-index: 100; filter: blur(0.3vmin); transform: scale(0.8) rotate(2deg); }
+  .long-g--7 { left: 35vmin; bottom: 20vmin; z-index: -1; filter: blur(0.3vmin); transform: scale(0.6) rotate(2deg); opacity: 0.7; }
+
+  .long-g .leaf {
+    --w: 15vmin; --h: 40vmin; --c: #1aaa15;
+    position: absolute; bottom: 0;
+    width: var(--w); height: var(--h);
+    border-top-left-radius: 100%;
+    border-left: 2vmin solid var(--c);
+    -webkit-mask-image: linear-gradient(to top, transparent 20%, var(--dark-color));
+    transform-origin: bottom center;
+  }
+  .long-g .leaf--0 { left: 2vmin; animation: leaf-ans-1 4s linear infinite; }
+  .long-g .leaf--1 { --w: 5vmin; --h: 60vmin; animation: leaf-ans-1 4s linear infinite; }
+  .long-g .leaf--2 { --w: 10vmin; --h: 40vmin; left: -0.5vmin; bottom: 5vmin; transform-origin: bottom left; transform: rotateY(-180deg); animation: leaf-ans-2 3s linear infinite; }
+  .long-g .leaf--3 { --w: 5vmin; --h: 30vmin; left: -1vmin; bottom: 3.2vmin; transform-origin: bottom left; transform: rotate(-10deg) rotateY(-180deg); animation: leaf-ans-3 3s linear infinite; }
+
+  .grow-ans { animation: grow-ans 2s var(--d) backwards; }
+  .growing-grass { animation: growing-grass-ans 1s 2s backwards; }
+
+  .not-loaded * { animation-play-state: paused !important; }
+
+  /* Flower keyframes */
+  @keyframes flower-g-long-ans {
+    0%, 100% { transform: rotate(-30deg) rotateY(-20deg); }
+    50% { transform: rotate(-32deg) rotateY(-20deg); }
+  }
+  @keyframes flower-g-right-ans {
+    0%, 100% { transform: rotate(20deg); }
+    50% { transform: rotate(24deg) rotateX(-20deg); }
+  }
+  @keyframes flower-g-right-ans--2 {
+    0%, 100% { transform: rotateY(-180deg) rotate(0deg) rotateX(-20deg); }
+    50% { transform: rotateY(-180deg) rotate(6deg) rotateX(-20deg); }
+  }
+  @keyframes flower__g-front-ans {
+    0%, 100% { transform: rotate(-28deg) rotateY(30deg) scale(1.04); }
+    50% { transform: rotate(-35deg) rotateY(40deg) scale(1.04); }
+  }
+  @keyframes flower__g-fr-ans {
+    0%, 100% { transform: rotate(2deg); }
+    50% { transform: rotate(4deg); }
+  }
+  @keyframes flower__g-fr-leaft-ans-1 {
+    0% { transform-origin: left; transform: rotate(45deg) scale(0); }
+  }
+  @keyframes flower__g-fr-leaft-ans-5 {
+    0% { transform-origin: left; transform: rotate(55deg) scale(0); }
+  }
+  @keyframes flower__g-fr-leaft-ans-6 {
+    0% { transform-origin: right; transform: rotate(25deg) rotateY(-180deg) scale(0); }
+  }
+  @keyframes flower__g-fr-leaft-ans-7 {
+    0% { transform-origin: left; transform: rotate(45deg) scale(0); }
+  }
+  @keyframes flower__g-fr-leaft-ans-8 {
+    0% { transform-origin: right; transform: rotate(15deg) rotateY(-180deg) scale(0); }
+  }
+  @keyframes flower__g-front__leaf-ans { 0% { transform: rotate(10deg) scale(0); } }
+  @keyframes flower__g-front__leaf-left-ans { 0% { transform: rotateY(-180deg) rotate(5deg) scale(0); } }
+  @keyframes flower__g-front__leaf-left-ans-2 { 0% { transform: rotateY(-180deg) scale(0); } }
+  @keyframes leaf-ans-1 { 0%, 100% { transform: rotate(-5deg) scale(1); } 50% { transform: rotate(5deg) scale(1.1); } }
+  @keyframes leaf-ans-2 { 0%, 100% { transform: rotateY(-180deg) rotate(5deg); } 50% { transform: rotateY(-180deg) rotate(0deg) scale(1.1); } }
+  @keyframes leaf-ans-3 { 0%, 100% { transform: rotate(-10deg) rotateY(-180deg); } 50% { transform: rotate(-20deg) rotateY(-180deg); } }
+  @keyframes grow-ans { 0% { transform: scale(0); opacity: 0; } }
+  @keyframes light-ans {
+    0% { opacity: 0; transform: translateY(0vmin); }
+    25% { opacity: 1; transform: translateY(-5vmin) translateX(-2vmin); }
+    50% { opacity: 1; transform: translateY(-15vmin) translateX(2vmin); filter: blur(0.2vmin); }
+    75% { transform: translateY(-20vmin) translateX(-2vmin); filter: blur(0.2vmin); }
+    100% { transform: translateY(-30vmin); opacity: 0; filter: blur(1vmin); }
+  }
+  @keyframes moving-flower-1 { 0%, 100% { transform: rotate(2deg); } 50% { transform: rotate(-2deg); } }
+  @keyframes moving-flower-2 { 0%, 100% { transform: rotate(18deg); } 50% { transform: rotate(14deg); } }
+  @keyframes moving-flower-3 { 0%, 100% { transform: rotate(-18deg); } 50% { transform: rotate(-20deg) rotateY(-10deg); } }
+  @keyframes blooming-leaf-right { 0% { transform-origin: left; transform: rotate(70deg) rotateY(30deg) scale(0); } }
+  @keyframes blooming-leaf-left { 0% { transform-origin: right; transform: rotate(-70deg) rotateY(30deg) scale(0); } }
+  @keyframes grow-flower-tree { 0% { height: 0; border-radius: 1vmin; } }
+  @keyframes blooming-flower { 0% { transform: scale(0); } }
+  @keyframes moving-grass { 0%, 100% { transform: rotate(-48deg) rotateY(40deg); } 50% { transform: rotate(-50deg) rotateY(40deg); } }
+  @keyframes moving-grass--2 { 0%, 100% { transform: scale(0.5) rotate(75deg) rotateX(10deg) rotateY(-200deg); } 50% { transform: scale(0.5) rotate(79deg) rotateX(10deg) rotateY(-200deg); } }
+  @keyframes growing-grass-ans { 0% { transform: scale(0); } }
+</style>
+</head>
+<body>
+<div class="stars"></div>
+
+<!-- WIN OVERLAY -->
+<div id="win-overlay">
+  <!-- Phase 1: black screen with message -->
+  <div id="win-message">
+    <p>Milliyon dollarım yoxdu<br>amma bunu edə bilərəm...</p>
+  </div>
+
+  <!-- Phase 2: flower scene -->
+  <div id="flower-scene">
+    <div class="night"></div>
+
+    <!-- Love card above flowers -->
+    <div id="love-card">
+      <img src="./WhatsApp Image 2026-05-09 at 16.26.59.jpeg" alt="With love" id="love-img" />
+      <div class="love-text">Səni Sevirəm və inanıram ki yaxşı olacaqsaaan!!</div>
+    </div>
+
+    <div class="flowers">
+      <div class="flower flower--1">
+        <div class="flower__leafs flower__leafs--1">
+          <div class="flower__leaf flower__leaf--1"></div>
+          <div class="flower__leaf flower__leaf--2"></div>
+          <div class="flower__leaf flower__leaf--3"></div>
+          <div class="flower__leaf flower__leaf--4"></div>
+          <div class="flower__white-circle"></div>
+          <div class="flower__light flower__light--1"></div>
+          <div class="flower__light flower__light--2"></div>
+          <div class="flower__light flower__light--3"></div>
+          <div class="flower__light flower__light--4"></div>
+          <div class="flower__light flower__light--5"></div>
+          <div class="flower__light flower__light--6"></div>
+          <div class="flower__light flower__light--7"></div>
+          <div class="flower__light flower__light--8"></div>
+        </div>
+        <div class="flower__line">
+          <div class="flower__line__leaf flower__line__leaf--1"></div>
+          <div class="flower__line__leaf flower__line__leaf--2"></div>
+          <div class="flower__line__leaf flower__line__leaf--3"></div>
+          <div class="flower__line__leaf flower__line__leaf--4"></div>
+          <div class="flower__line__leaf flower__line__leaf--5"></div>
+          <div class="flower__line__leaf flower__line__leaf--6"></div>
+        </div>
+      </div>
+      <div class="flower flower--2">
+        <div class="flower__leafs flower__leafs--2">
+          <div class="flower__leaf flower__leaf--1"></div>
+          <div class="flower__leaf flower__leaf--2"></div>
+          <div class="flower__leaf flower__leaf--3"></div>
+          <div class="flower__leaf flower__leaf--4"></div>
+          <div class="flower__white-circle"></div>
+          <div class="flower__light flower__light--1"></div>
+          <div class="flower__light flower__light--2"></div>
+          <div class="flower__light flower__light--3"></div>
+          <div class="flower__light flower__light--4"></div>
+          <div class="flower__light flower__light--5"></div>
+          <div class="flower__light flower__light--6"></div>
+          <div class="flower__light flower__light--7"></div>
+          <div class="flower__light flower__light--8"></div>
+        </div>
+        <div class="flower__line">
+          <div class="flower__line__leaf flower__line__leaf--1"></div>
+          <div class="flower__line__leaf flower__line__leaf--2"></div>
+          <div class="flower__line__leaf flower__line__leaf--3"></div>
+          <div class="flower__line__leaf flower__line__leaf--4"></div>
+        </div>
+      </div>
+      <div class="flower flower--3">
+        <div class="flower__leafs flower__leafs--3">
+          <div class="flower__leaf flower__leaf--1"></div>
+          <div class="flower__leaf flower__leaf--2"></div>
+          <div class="flower__leaf flower__leaf--3"></div>
+          <div class="flower__leaf flower__leaf--4"></div>
+          <div class="flower__white-circle"></div>
+          <div class="flower__light flower__light--1"></div>
+          <div class="flower__light flower__light--2"></div>
+          <div class="flower__light flower__light--3"></div>
+          <div class="flower__light flower__light--4"></div>
+          <div class="flower__light flower__light--5"></div>
+          <div class="flower__light flower__light--6"></div>
+          <div class="flower__light flower__light--7"></div>
+          <div class="flower__light flower__light--8"></div>
+        </div>
+        <div class="flower__line">
+          <div class="flower__line__leaf flower__line__leaf--1"></div>
+          <div class="flower__line__leaf flower__line__leaf--2"></div>
+          <div class="flower__line__leaf flower__line__leaf--3"></div>
+          <div class="flower__line__leaf flower__line__leaf--4"></div>
+        </div>
+      </div>
+
+      <div class="grow-ans" style="--d:1.2s">
+        <div class="flower__g-long">
+          <div class="flower__g-long__top"></div>
+          <div class="flower__g-long__bottom"></div>
+        </div>
+      </div>
+
+      <div class="growing-grass">
+        <div class="flower__grass flower__grass--1">
+          <div class="flower__grass--top"></div>
+          <div class="flower__grass--bottom"></div>
+          <div class="flower__grass__leaf flower__grass__leaf--1"></div>
+          <div class="flower__grass__leaf flower__grass__leaf--2"></div>
+          <div class="flower__grass__leaf flower__grass__leaf--3"></div>
+          <div class="flower__grass__leaf flower__grass__leaf--4"></div>
+          <div class="flower__grass__leaf flower__grass__leaf--5"></div>
+          <div class="flower__grass__leaf flower__grass__leaf--6"></div>
+          <div class="flower__grass__leaf flower__grass__leaf--7"></div>
+          <div class="flower__grass__leaf flower__grass__leaf--8"></div>
+          <div class="flower__grass__overlay"></div>
+        </div>
+      </div>
+      <div class="growing-grass">
+        <div class="flower__grass flower__grass--2">
+          <div class="flower__grass--top"></div>
+          <div class="flower__grass--bottom"></div>
+          <div class="flower__grass__leaf flower__grass__leaf--1"></div>
+          <div class="flower__grass__leaf flower__grass__leaf--2"></div>
+          <div class="flower__grass__leaf flower__grass__leaf--3"></div>
+          <div class="flower__grass__leaf flower__grass__leaf--4"></div>
+          <div class="flower__grass__leaf flower__grass__leaf--5"></div>
+          <div class="flower__grass__leaf flower__grass__leaf--6"></div>
+          <div class="flower__grass__leaf flower__grass__leaf--7"></div>
+          <div class="flower__grass__leaf flower__grass__leaf--8"></div>
+          <div class="flower__grass__overlay"></div>
+        </div>
+      </div>
+
+      <div class="grow-ans" style="--d:2.4s">
+        <div class="flower__g-right flower__g-right--1"><div class="leaf"></div></div>
+      </div>
+      <div class="grow-ans" style="--d:2.8s">
+        <div class="flower__g-right flower__g-right--2"><div class="leaf"></div></div>
+      </div>
+      <div class="grow-ans" style="--d:2.8s">
+        <div class="flower__g-front">
+          <div class="flower__g-front__leaf-wrapper flower__g-front__leaf-wrapper--1"><div class="flower__g-front__leaf"></div></div>
+          <div class="flower__g-front__leaf-wrapper flower__g-front__leaf-wrapper--2"><div class="flower__g-front__leaf"></div></div>
+          <div class="flower__g-front__leaf-wrapper flower__g-front__leaf-wrapper--3"><div class="flower__g-front__leaf"></div></div>
+          <div class="flower__g-front__leaf-wrapper flower__g-front__leaf-wrapper--4"><div class="flower__g-front__leaf"></div></div>
+          <div class="flower__g-front__leaf-wrapper flower__g-front__leaf-wrapper--5"><div class="flower__g-front__leaf"></div></div>
+          <div class="flower__g-front__leaf-wrapper flower__g-front__leaf-wrapper--6"><div class="flower__g-front__leaf"></div></div>
+          <div class="flower__g-front__leaf-wrapper flower__g-front__leaf-wrapper--7"><div class="flower__g-front__leaf"></div></div>
+          <div class="flower__g-front__leaf-wrapper flower__g-front__leaf-wrapper--8"><div class="flower__g-front__leaf"></div></div>
+          <div class="flower__g-front__line"></div>
+        </div>
+      </div>
+      <div class="grow-ans" style="--d:3.2s">
+        <div class="flower__g-fr">
+          <div class="leaf"></div>
+          <div class="flower__g-fr__leaf flower__g-fr__leaf--1"></div>
+          <div class="flower__g-fr__leaf flower__g-fr__leaf--2"></div>
+          <div class="flower__g-fr__leaf flower__g-fr__leaf--3"></div>
+          <div class="flower__g-fr__leaf flower__g-fr__leaf--4"></div>
+          <div class="flower__g-fr__leaf flower__g-fr__leaf--5"></div>
+          <div class="flower__g-fr__leaf flower__g-fr__leaf--6"></div>
+          <div class="flower__g-fr__leaf flower__g-fr__leaf--7"></div>
+          <div class="flower__g-fr__leaf flower__g-fr__leaf--8"></div>
+        </div>
+      </div>
+
+      <div class="long-g long-g--0">
+        <div class="grow-ans" style="--d:3s"><div class="leaf leaf--0"></div></div>
+        <div class="grow-ans" style="--d:2.2s"><div class="leaf leaf--1"></div></div>
+        <div class="grow-ans" style="--d:3.4s"><div class="leaf leaf--2"></div></div>
+        <div class="grow-ans" style="--d:3.6s"><div class="leaf leaf--3"></div></div>
+      </div>
+      <div class="long-g long-g--1">
+        <div class="grow-ans" style="--d:3.6s"><div class="leaf leaf--0"></div></div>
+        <div class="grow-ans" style="--d:3.8s"><div class="leaf leaf--1"></div></div>
+        <div class="grow-ans" style="--d:4s"><div class="leaf leaf--2"></div></div>
+        <div class="grow-ans" style="--d:4.2s"><div class="leaf leaf--3"></div></div>
+      </div>
+      <div class="long-g long-g--2">
+        <div class="grow-ans" style="--d:4s"><div class="leaf leaf--0"></div></div>
+        <div class="grow-ans" style="--d:4.2s"><div class="leaf leaf--1"></div></div>
+        <div class="grow-ans" style="--d:4.4s"><div class="leaf leaf--2"></div></div>
+        <div class="grow-ans" style="--d:4.6s"><div class="leaf leaf--3"></div></div>
+      </div>
+      <div class="long-g long-g--3">
+        <div class="grow-ans" style="--d:4s"><div class="leaf leaf--0"></div></div>
+        <div class="grow-ans" style="--d:4.2s"><div class="leaf leaf--1"></div></div>
+        <div class="grow-ans" style="--d:3s"><div class="leaf leaf--2"></div></div>
+        <div class="grow-ans" style="--d:3.6s"><div class="leaf leaf--3"></div></div>
+      </div>
+      <div class="long-g long-g--4">
+        <div class="grow-ans" style="--d:4s"><div class="leaf leaf--0"></div></div>
+        <div class="grow-ans" style="--d:4.2s"><div class="leaf leaf--1"></div></div>
+        <div class="grow-ans" style="--d:3s"><div class="leaf leaf--2"></div></div>
+        <div class="grow-ans" style="--d:3.6s"><div class="leaf leaf--3"></div></div>
+      </div>
+      <div class="long-g long-g--5">
+        <div class="grow-ans" style="--d:4s"><div class="leaf leaf--0"></div></div>
+        <div class="grow-ans" style="--d:4.2s"><div class="leaf leaf--1"></div></div>
+        <div class="grow-ans" style="--d:3s"><div class="leaf leaf--2"></div></div>
+        <div class="grow-ans" style="--d:3.6s"><div class="leaf leaf--3"></div></div>
+      </div>
+      <div class="long-g long-g--6">
+        <div class="grow-ans" style="--d:4.2s"><div class="leaf leaf--0"></div></div>
+        <div class="grow-ans" style="--d:4.4s"><div class="leaf leaf--1"></div></div>
+        <div class="grow-ans" style="--d:4.6s"><div class="leaf leaf--2"></div></div>
+        <div class="grow-ans" style="--d:4.8s"><div class="leaf leaf--3"></div></div>
+      </div>
+      <div class="long-g long-g--7">
+        <div class="grow-ans" style="--d:3s"><div class="leaf leaf--0"></div></div>
+        <div class="grow-ans" style="--d:3.2s"><div class="leaf leaf--1"></div></div>
+        <div class="grow-ans" style="--d:3.5s"><div class="leaf leaf--2"></div></div>
+        <div class="grow-ans" style="--d:3.6s"><div class="leaf leaf--3"></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="game-wrapper" id="app">
+  <!-- Rendered by JS -->
+</div>
+
+<script>
+const PRIZES = ['$100', '$200', '$300', '$500', '$1,000,000'];
+const MILESTONES = [2]; // indices that are safe havens
+
+const QUESTIONS = [
+  {
+    text: "Şəkildəki xanım vairantlardan hansı daha uyğundu?",
+    image: "./WhatsApp Image 2026-05-09 at 16.26.14.jpeg",
+    answers: ["Çox sevimli və şəkər qız", "Sevilməyən qız", "Glamorka pro max", "Nigger"],
+    correct: 0
+  },
+  {
+    text: "Variantlardan hansı daha gözəldir?",
+    image: null,
+    answers: ["Megan Fox", "Hitler", "Fifi", "Ümidin fyp-i"],
+    correct: 2
+  },
+  {
+    text: "Kim şanslıdı?",
+    image: null,
+    answers: ["A ilə bitirən tələbə", "Aliko", "Titanikdə batmayan yolçular", "Lotereyada udan adam"],
+    correct: 1
+  },
+  {
+    text: "Hansı couple daha çox couple-dı?",
+    image: null,
+    answers: ["Pomidor və Xiyar", "Dönər və ayran", "Simit(Ali) və Çay(Fidan)", "ADA və BANM"],
+    correct: 2
+  },
+  {
+    text: "Ali Fidanı sevir mi?",
+    image: null,
+    answers: ["Yox deyənin dili qurusun", "ÖZDƏ NECƏƏƏƏ", "Cavab B-di oyzu buyzu yoxdu", "Hələ də yox cavabını axtarırsan?"],
+    correct: 1
+  }
+];
+
+const LETTERS = ['A', 'B', 'C', 'D'];
+
+let state = {
+  questionIndex: 0,
+  phase: 'playing', // playing | reveal | result
+  selectedAnswer: null,
+  lifelinesUsed: { fifty: false, phone: false, audience: false },
+  hiddenAnswers: [],
+  showAudience: false,
+  audienceData: null,
+  gameOver: false,
+  won: false,
+  walkedAway: false
+};
+
+function getGuaranteedPrize() {
+  for (let i = state.questionIndex - 1; i >= 0; i--) {
+    if (MILESTONES.includes(i)) return PRIZES[i];
+  }
+  return '$0';
+}
+
+function getCurrentPrize() {
+  return PRIZES[state.questionIndex];
+}
+
+function showNotif(msg) {
+  document.querySelectorAll('.notification').forEach(e => e.remove());
+  const n = document.createElement('div');
+  n.className = 'notification';
+  n.textContent = msg;
+  document.body.appendChild(n);
+  setTimeout(() => n.remove(), 3200);
+}
+
+function useFiftyFifty() {
+  if (state.lifelinesUsed.fifty || state.phase !== 'playing') return;
+  state.lifelinesUsed.fifty = true;
+  const q = QUESTIONS[state.questionIndex];
+  const wrong = [];
+  for (let i = 0; i < 4; i++) {
+    if (i !== q.correct) wrong.push(i);
+  }
+  // Shuffle and remove 2 wrong
+  wrong.sort(() => Math.random() - 0.5);
+  state.hiddenAnswers = [wrong[0], wrong[1]];
+  showNotif('50:50 — Two wrong answers removed!');
+  render();
+}
+
+function usePhoneAFriend() {
+  if (state.lifelinesUsed.phone || state.phase !== 'playing') return;
+  state.lifelinesUsed.phone = true;
+  const q = QUESTIONS[state.questionIndex];
+  const hint = LETTERS[q.correct];
+  showNotif(`📞 Aliko deyir ki: Buna kömək işlətmərsəndə. Nəysə cavab ${hint}-dı"`);
+  render();
+}
+
+function useAskAudience() {
+  if (state.lifelinesUsed.audience || state.phase !== 'playing') return;
+  state.lifelinesUsed.audience = true;
+  const q = QUESTIONS[state.questionIndex];
+  // Generate realistic audience data (weighted toward correct)
+  let pcts = [0, 0, 0, 0];
+  pcts[q.correct] = Math.floor(Math.random() * 20) + 55; // 55–75%
+  let remaining = 100 - pcts[q.correct];
+  for (let i = 0; i < 4; i++) {
+    if (i === q.correct) continue;
+    if (i === 3 || !pcts.some((v, idx) => v === 0 && idx !== q.correct)) {
+      pcts[i] = remaining;
+      break;
+    }
+    const r = i === 2 ? Math.floor(remaining * 0.6) : Math.floor(Math.random() * (remaining - 2));
+    pcts[i] = r;
+    remaining -= r;
+  }
+  // Shuffle wrong amounts a bit
+  state.audienceData = pcts;
+  state.showAudience = true;
+  render();
+}
+
+function selectAnswer(idx) {
+  if (state.phase !== 'playing') return;
+  if (state.hiddenAnswers.includes(idx)) return;
+  state.selectedAnswer = idx;
+  state.phase = 'selected';
+  render();
+  setTimeout(revealAnswer, 1800);
+}
+
+function revealAnswer() {
+  const q = QUESTIONS[state.questionIndex];
+  const correct = q.correct === state.selectedAnswer;
+  state.phase = 'reveal';
+  render();
+
+  if (correct) {
+    setTimeout(() => {
+      if (state.questionIndex >= QUESTIONS.length - 1) {
+        // Won!
+        state.phase = 'result';
+        state.won = true;
+        state.gameOver = true;
+      } else {
+        state.questionIndex++;
+        state.phase = 'playing';
+        state.selectedAnswer = null;
+        state.hiddenAnswers = [];
+        state.showAudience = false;
+        state.audienceData = null;
+      }
+      render();
+    }, 2200);
+  } else {
+    setTimeout(() => {
+      state.phase = 'result';
+      state.won = false;
+      state.gameOver = true;
+      render();
+    }, 2200);
+  }
+}
+
+function walkAway() {
+  if (state.phase !== 'playing') return;
+  state.walkedAway = true;
+  state.gameOver = true;
+  state.phase = 'result';
+  render();
+}
+
+function getAnswerClass(idx) {
+  const q = QUESTIONS[state.questionIndex];
+  if (state.phase === 'reveal') {
+    if (idx === q.correct) return 'answer-btn correct locked';
+    if (idx === state.selectedAnswer) return 'answer-btn wrong locked';
+  }
+  if (state.phase === 'selected') {
+    if (idx === state.selectedAnswer) return 'answer-btn selected locked';
+    return 'answer-btn locked';
+  }
+  if (state.hiddenAnswers.includes(idx)) return 'answer-btn hidden-lifeline locked';
+  return 'answer-btn';
+}
+
+function renderAudiencePoll() {
+  if (!state.showAudience || !state.audienceData) return '';
+  const bars = state.audienceData.map((pct, i) => `
+    <div class="bar-wrap">
+      <div class="bar-pct">${pct}%</div>
+      <div class="bar" style="height:${pct * 0.7}px;"></div>
+      <div class="bar-label">${LETTERS[i]}</div>
+    </div>
+  `).join('');
+  return `
+    <div style="margin-top:8px; background:rgba(0,10,30,0.5); border:1px solid #1e4a8a; border-radius:6px; padding:12px 16px;">
+      <div style="font-size:11px; color:#7ab4ff; text-align:center; margin-bottom:4px; letter-spacing:2px; font-weight:700;">Camaat deyir ki...</div>
+      <div class="audience-bars">${bars}</div>
+    </div>
+  `;
+}
+
+function renderQuestion() {
+  const q = QUESTIONS[state.questionIndex];
+  const imgHtml = q.image
+    ? `<img src="${q.image}" class="question-image" alt="Question image" />`
+    : '';
+
+  const answersHtml = q.answers.map((ans, i) => `
+    <button class="${getAnswerClass(i)}" onclick="selectAnswer(${i})">
+      <span class="answer-letter">${LETTERS[i]}:</span>
+      <span class="answer-text">${ans}</span>
+    </button>
+  `).join('');
+
+  const prizeChips = PRIZES.map((p, i) => {
+    let cls = 'prize-chip';
+    if (MILESTONES.includes(i)) cls += ' milestone';
+    if (i < state.questionIndex) cls += ' won';
+    if (i === state.questionIndex) cls += ' current';
+    return `<div class="${cls}">Q${i+1}: ${p}</div>`;
+  }).join('');
+
+  return `
+    <div class="logo">
+      <div class="logo-top">Who Wants to Be a</div>
+      <div class="logo-main">MILLIONAIRE?</div>
+      <div class="logo-sub">★ ★ ★</div>
+    </div>
+
+    <div class="lifelines">
+      <button class="lifeline-btn ${state.lifelinesUsed.fifty ? 'used' : ''}" onclick="useFiftyFifty()" title="50:50">
+        <div class="lifeline-icon">½</div>
+        <div class="lifeline-label">50:50</div>
+      </button>
+      <button class="lifeline-btn ${state.lifelinesUsed.phone ? 'used' : ''}" onclick="usePhoneAFriend()" title="Phone a Friend">
+        <div class="lifeline-icon">📞</div>
+        <div class="lifeline-label">Phone</div>
+      </button>
+      <button class="lifeline-btn ${state.lifelinesUsed.audience ? 'used' : ''}" onclick="useAskAudience()" title="Ask the Audience">
+        <div class="lifeline-icon">👥</div>
+        <div class="lifeline-label">Audience</div>
+      </button>
+    </div>
+
+    <div class="question-panel">
+      <div class="prize-display">Question ${state.questionIndex + 1} of ${QUESTIONS.length} — ${getCurrentPrize()}</div>
+      <div class="separator"></div>
+      <div style="height:14px;"></div>
+      ${imgHtml}
+      <div class="question-text">${q.text}</div>
+      <div class="answers-grid">${answersHtml}</div>
+      ${renderAudiencePoll()}
+    </div>
+
+    <div class="prize-strip">${prizeChips}</div>
+
+    <div style="display:flex; gap:16px; align-items:center;">
+      ${state.questionIndex > 0 ? `<div style="font-size:11px; color:#4a7aaa; letter-spacing:1px;">Safe: ${getGuaranteedPrize()}</div>` : ''}
+      <button class="walk-away-btn" onclick="walkAway()">Walk Away</button>
+    </div>
+  `;
+}
+
+function triggerWinSequence() {
+  const overlay = document.getElementById('win-overlay');
+  const msgEl = document.getElementById('win-message');
+  const sceneEl = document.getElementById('flower-scene');
+
+  overlay.classList.add('active');
+
+  // Fade in message
+  setTimeout(() => { msgEl.classList.add('show'); }, 300);
+
+  // Fade out message
+  setTimeout(() => { msgEl.classList.remove('show'); msgEl.classList.add('hide'); }, 3000);
+
+  // Show flower scene and start animations
+  setTimeout(() => {
+    msgEl.style.display = 'none';
+    sceneEl.classList.add('show');
+    // Trigger the not-loaded removal (starts all animations)
+    const body = document.body;
+    body.classList.add('not-loaded');
+    const c = setTimeout(() => {
+      body.classList.remove('not-loaded');
+      clearTimeout(c);
+    }, 1000);
+  }, 4200);
+}
+
+function renderResult() {
+  let icon, title, prize, msg;
+
+  if (state.walkedAway) {
+    const idx = state.questionIndex;
+    const safe = getGuaranteedPrize();
+    icon = '🚶';
+    title = 'YOU WALKED AWAY';
+    prize = idx > 0 ? PRIZES[idx - 1] : '$0';
+    msg = `You chose to walk away with ${prize}. Your guaranteed safe amount was ${safe}. A wise decision!`;
+  } else {
+    icon = '❌';
+    title = 'WRONG ANSWER!';
+    prize = getGuaranteedPrize();
+    const q = QUESTIONS[state.questionIndex];
+    msg = `The correct answer was <strong style="color:#ffd700;">${LETTERS[q.correct]}: ${q.answers[q.correct]}</strong>.<br>You leave with your guaranteed amount.`;
+  }
+
+  return `
+    <div class="logo">
+      <div class="logo-top">Who Wants to Be a</div>
+      <div class="logo-main">MILLIONAIRE?</div>
+      <div class="logo-sub">★ ★ ★</div>
+    </div>
+
+    <div class="question-panel">
+      <div class="result-screen">
+        <div class="result-icon">${icon}</div>
+        <div class="result-title">${title}</div>
+        <div class="result-prize">${prize}</div>
+        <div class="result-message">${msg}</div>
+        <button class="play-again-btn" onclick="resetGame()">Play Again</button>
+      </div>
+    </div>
+  `;
+}
+
+let winSequenceTriggered = false;
+
+function render() {
+  const app = document.getElementById('app');
+  if (state.phase === 'result' || state.gameOver) {
+    if (state.won) {
+      if (!winSequenceTriggered) {
+        winSequenceTriggered = true;
+        triggerWinSequence();
+      }
+    } else {
+      app.innerHTML = renderResult();
+    }
+  } else {
+    app.innerHTML = renderQuestion();
+  }
+}
+
+function resetGame() {
+  winSequenceTriggered = false;
+  const overlay = document.getElementById('win-overlay');
+  const msgEl = document.getElementById('win-message');
+  const sceneEl = document.getElementById('flower-scene');
+  overlay.classList.remove('active');
+  msgEl.classList.remove('show', 'hide');
+  msgEl.style.display = '';
+  sceneEl.classList.remove('show');
+  document.body.classList.remove('not-loaded');
+
+  state = {
+    questionIndex: 0,
+    phase: 'playing',
+    selectedAnswer: null,
+    lifelinesUsed: { fifty: false, phone: false, audience: false },
+    hiddenAnswers: [],
+    showAudience: false,
+    audienceData: null,
+    gameOver: false,
+    won: false,
+    walkedAway: false
+  };
+  render();
+}
+
+render();
+</script>
+</body>
+</html>
